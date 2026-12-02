@@ -1,0 +1,10 @@
+services:
+  app:
+    build: .
+    image: pii-pipeline
+    container_name: pii-pipeline
+    ports:
+      - "8888:8888"
+    volumes:
+      - .:/app
+    command: jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root
