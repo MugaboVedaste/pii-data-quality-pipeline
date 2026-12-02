@@ -72,3 +72,44 @@ def type_conversion_report(
         })
 
     return pd.DataFrame(rows)
+
+# Expected "shape" of correctly formatted values
+STANDARD_PATTERNS = {
+    "phone": "999-999-9999",
+    "date_of_birth": "9999-99-99",
+    "created_date": "9999-99-99",
+}
+
+
+def to_pattern(s: pd.Series) -> pd.Series:
+    """Turn values into shape patterns: digits -> 9, letters -> A."""
+    return (
+        s.astype(str)
+        .str.replace(r"\d", "9", regex=True)
+        .str.replace(r"[A-Za-z]", "A", regex=True)
+    )
+
+
+def format_pattern_report(
+    df: pd.DataFrame, standard_patterns: dict[str, str] = STANDARD_PATTERNS
+) -> pd.DataFrame:
+    """Count value patterns per column, with an example and whether it's the standard format."""
+    missing = missing_mask(df)
+    frames = []
+
+    for col, standard in standard_patterns.items():
+        if col not in df.columns:
+            continue
+        present = df.loc[~missing[col], col]
+        patterns = to_pattern(present)
+
+        summary = (
+            present.groupby(patterns)
+            .agg(count="size", example="first")
+            .reset_index(names="pattern")
+        )
+        summary.insert(0, "column", col)
+        summary["is_standard"] = summary["pattern"] == standard
+        frames.append(summary.sort_values("count", ascending=False))
+
+    return pd.concat(frames, ignore_index=True)
