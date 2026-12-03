@@ -62,3 +62,20 @@ def write_pii_report(pii: dict, path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
+
+def write_validation_report(failures, path: Path, rows: int, title: str = "VALIDATION RESULTS") -> Path:
+    """Write validation failures: summary by rule, then each row/column failure (no values = no PII)."""
+    failed_rows = failures["index"].nunique()
+    lines = [
+        title,
+        "=" * 60,
+        f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}",
+        f"Rows: {rows}   Failures: {len(failures)}   Rows with >=1 failure: {failed_rows}",
+        _header("1. Failures by rule"),
+        failures.groupby(["column", "check"]).size().to_string(),
+        _header("2. Failures by row"),
+        failures.sort_values(["index", "column"])[["index", "column", "check"]].to_string(index=False),
+    ]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path

@@ -1,0 +1,105 @@
+VALIDATION RESULTS
+============================================================
+Generated: 2026-12-03 17:00:51
+Rows: 220   Failures: 80   Rows with >=1 failure: 72
+
+1. Failures by rule
+-------------------
+column          check                                                          
+account_status  isin(['active', 'inactive', 'suspended'])                          12
+address         not_nullable                                                        5
+                str_length(10, 200)                                                 3
+created_date    valid_date_YYYY-MM-DD                                               4
+customer_id     field_uniqueness                                                    8
+date_of_birth   valid_date_YYYY-MM-DD                                               8
+email           str_matches('^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')     4
+first_name      not_nullable                                                        4
+                str_length(2, 50)                                                   4
+                str_matches('^[A-Za-z]+$')                                          4
+income          in_range(0, 10000000)                                               8
+last_name       str_matches('^[A-Za-z]+$')                                          8
+phone           str_matches('^\d{3}-\d{3}-\d{4}$')                                  8
+
+2. Failures by row
+------------------
+ index         column                                                           check
+    30    customer_id                                                field_uniqueness
+    56    customer_id                                                field_uniqueness
+    60    customer_id                                                field_uniqueness
+    63    customer_id                                                field_uniqueness
+   132      last_name                                      str_matches('^[A-Za-z]+$')
+   133        address                                             str_length(10, 200)
+   134   created_date                                           valid_date_YYYY-MM-DD
+   137        address                                                    not_nullable
+   138          phone                              str_matches('^\d{3}-\d{3}-\d{4}$')
+   139         income                                           in_range(0, 10000000)
+   142         income                                           in_range(0, 10000000)
+   143 account_status                       isin(['active', 'inactive', 'suspended'])
+   144 account_status                       isin(['active', 'inactive', 'suspended'])
+   145         income                                           in_range(0, 10000000)
+   146     first_name                                               str_length(2, 50)
+   147  date_of_birth                                           valid_date_YYYY-MM-DD
+   148          email str_matches('^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
+   149  date_of_birth                                           valid_date_YYYY-MM-DD
+   151  date_of_birth                                           valid_date_YYYY-MM-DD
+   154          email str_matches('^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
+   155     first_name                                                    not_nullable
+   156  date_of_birth                                           valid_date_YYYY-MM-DD
+   157 account_status                       isin(['active', 'inactive', 'suspended'])
+   157     first_name                                      str_matches('^[A-Za-z]+$')
+   157      last_name                                      str_matches('^[A-Za-z]+$')
+   158 account_status                       isin(['active', 'inactive', 'suspended'])
+   159     first_name                                               str_length(2, 50)
+   160 account_status                       isin(['active', 'inactive', 'suspended'])
+   161     first_name                                               str_length(2, 50)
+   162          phone                              str_matches('^\d{3}-\d{3}-\d{4}$')
+   163     first_name                                               str_length(2, 50)
+   164    customer_id                                                field_uniqueness
+   165         income                                           in_range(0, 10000000)
+   166 account_status                       isin(['active', 'inactive', 'suspended'])
+   167        address                                             str_length(10, 200)
+   168    customer_id                                                field_uniqueness
+   169        address                                                    not_nullable
+   170        address                                                    not_nullable
+   171   created_date                                           valid_date_YYYY-MM-DD
+   172     first_name                                                    not_nullable
+   173        address                                             str_length(10, 200)
+   174 account_status                       isin(['active', 'inactive', 'suspended'])
+   176        address                                                    not_nullable
+   177      last_name                                      str_matches('^[A-Za-z]+$')
+   179  date_of_birth                                           valid_date_YYYY-MM-DD
+   181  date_of_birth                                           valid_date_YYYY-MM-DD
+   182  date_of_birth                                           valid_date_YYYY-MM-DD
+   184     first_name                                                    not_nullable
+   185 account_status                       isin(['active', 'inactive', 'suspended'])
+   185     first_name                                      str_matches('^[A-Za-z]+$')
+   185      last_name                                      str_matches('^[A-Za-z]+$')
+   186  date_of_birth                                           valid_date_YYYY-MM-DD
+   187        address                                                    not_nullable
+   189 account_status                       isin(['active', 'inactive', 'suspended'])
+   192 account_status                       isin(['active', 'inactive', 'suspended'])
+   192     first_name                                      str_matches('^[A-Za-z]+$')
+   192      last_name                                      str_matches('^[A-Za-z]+$')
+   193         income                                           in_range(0, 10000000)
+   194          phone                              str_matches('^\d{3}-\d{3}-\d{4}$')
+   195      last_name                                      str_matches('^[A-Za-z]+$')
+   196          phone                              str_matches('^\d{3}-\d{3}-\d{4}$')
+   197          phone                              str_matches('^\d{3}-\d{3}-\d{4}$')
+   198         income                                           in_range(0, 10000000)
+   199         income                                           in_range(0, 10000000)
+   200    customer_id                                                field_uniqueness
+   201    customer_id                                                field_uniqueness
+   204 account_status                       isin(['active', 'inactive', 'suspended'])
+   206          phone                              str_matches('^\d{3}-\d{3}-\d{4}$')
+   207          email str_matches('^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
+   208          email str_matches('^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
+   209          phone                              str_matches('^\d{3}-\d{3}-\d{4}$')
+   210     first_name                                                    not_nullable
+   211   created_date                                           valid_date_YYYY-MM-DD
+   214          phone                              str_matches('^\d{3}-\d{3}-\d{4}$')
+   215   created_date                                           valid_date_YYYY-MM-DD
+   216 account_status                       isin(['active', 'inactive', 'suspended'])
+   216     first_name                                      str_matches('^[A-Za-z]+$')
+   216      last_name                                      str_matches('^[A-Za-z]+$')
+   217         income                                           in_range(0, 10000000)
+   218      last_name                                      str_matches('^[A-Za-z]+$')
