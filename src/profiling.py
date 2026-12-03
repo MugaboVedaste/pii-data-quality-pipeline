@@ -169,3 +169,16 @@ def categorical_report(df: pd.DataFrame, col: str = "account_status",
     counts["fixable"] = ~counts["is_valid"] & counts["value"].str.strip().str.lower().isin(allowed)
     counts["raw"] = counts["value"].map(repr)   # shows quotes, so spaces are visible
     return counts
+
+def profile_data(df: pd.DataFrame, today: pd.Timestamp | None = None) -> dict:
+    """Run all profiling checks and return the results in one dict."""
+    return {
+        "rows": len(df),
+        "columns": len(df.columns),
+        "completeness": completeness_report(df),
+        "types": type_conversion_report(df),
+        "formats": format_pattern_report(df),
+        "uniqueness": uniqueness_report(df),
+        "invalid_values": invalid_values_report(df, today),
+        "categorical": categorical_report(df),
+    }

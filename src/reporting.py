@@ -1,0 +1,42 @@
+"""Write pipeline results to text reports."""
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+
+
+def _header(title: str) -> str:
+    return f"\n{title}\n{'-' * len(title)}"
+
+
+def write_data_quality_report(profile: dict, path: Path, source: str = "") -> Path:
+    """Write the Part 1 profiling results to a text file."""
+    lines = [
+        "DATA QUALITY REPORT",
+        "=" * 60,
+        f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}",
+        f"Source:    {source}",
+        f"Rows: {profile['rows']}   Columns: {profile['columns']}",
+
+        _header("1. Completeness"),
+        profile["completeness"].to_string(),
+
+        _header("2. Data types (failed conversions)"),
+        profile["types"].to_string(index=False),
+
+        _header("3. Format patterns"),
+        profile["formats"].drop(columns="example").to_string(index=False),
+
+        _header("4. Uniqueness (customer_id)"),
+        *[f"{k}: {v}" for k, v in profile["uniqueness"].items()],
+
+        _header("5. Invalid values"),
+        profile["invalid_values"].to_string(index=False),
+
+        _header("6. Categorical validity (account_status)"),
+        profile["categorical"][["raw", "count", "is_valid", "fixable"]].to_string(index=False),
+    ]
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
