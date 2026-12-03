@@ -40,3 +40,25 @@ def write_data_quality_report(profile: dict, path: Path, source: str = "") -> Pa
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
+
+def write_pii_report(pii: dict, path: Path) -> Path:
+    """Write the Part 2 PII detection results to a text file."""
+    rows, full = pii["rows"], pii["fully_identifiable"]
+    lines = [
+        "PII DETECTION REPORT",
+        "=" * 60,
+        f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}",
+        f"Rows scanned: {rows}",
+
+        _header("1. PII inventory"),
+        pii["inventory"].to_string(index=False),
+
+        _header("2. Regex scan (all columns)"),
+        pii["pattern_scan"].to_string(index=False),
+
+        _header("3. Breach impact"),
+        f"Fully identifiable rows (name + DOB + address): {full} / {rows} ({full / rows:.1%})",
+    ]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path

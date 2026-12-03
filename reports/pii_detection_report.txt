@@ -1,0 +1,33 @@
+PII DETECTION REPORT
+============================================================
+Generated: 2026-12-03 10:45:30
+Rows scanned: 220
+
+1. PII inventory
+----------------
+       column           category sensitivity  records  pct_of_rows
+   first_name               Name      Medium      216        98.18
+    last_name               Name      Medium      220       100.00
+        email            Contact        High      216        98.18
+        phone            Contact        High      216        98.18
+      address           Location        High      215        97.73
+date_of_birth Sensitive personal        High      220       100.00
+       income          Financial        High      216        98.18
+
+2. Regex scan (all columns)
+---------------------------
+        column  email_matches  phone_matches
+   customer_id              0              0
+    first_name              0              0
+     last_name              0              0
+         email            213              0
+         phone              0            213
+ date_of_birth              0              0
+       address              0              0
+        income              0              0
+account_status              0              0
+  created_date              0              0
+
+3. Breach impact
+----------------
+Fully identifiable rows (name + DOB + address): 211 / 220 (95.9%)
