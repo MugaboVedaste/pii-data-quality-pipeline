@@ -113,3 +113,59 @@ def format_pattern_report(
         frames.append(summary.sort_values("count", ascending=False))
 
     return pd.concat(frames, ignore_index=True)
+
+    
+def uniqueness_report(df: pd.DataFrame, id_col: str = "customer_id") -> dict:
+    """Check ID uniqueness/positivity and fully duplicated rows."""
+    ids = pd.to_numeric(df[id_col], errors="coerce")
+    dup = ids.duplicated(keep=False)
+    return {
+        "is_unique": bool(ids.is_unique),
+        "duplicate_id_values": sorted(ids[dup].unique().astype(int).tolist()),
+        "rows_affected": int(dup.sum()),
+        "non_positive_ids": int((ids <= 0).sum()),
+        "fully_duplicated_rows": int(df.duplicated().sum()),
+    }
+
+def invalid_value_masks(df: pd.DataFrame, today: pd.Timestamp | None = None) -> dict[str, pd.Series]:
+    """Return one True/False mask per invalid-value check."""
+    today = today or pd.Timestamp.today().normalize()
+    dob = pd.to_datetime(df["date_of_birth"], errors="coerce", format="mixed")
+    created = pd.to_datetime(df["created_date"], errors="coerce", format="mixed")
+    income = pd.to_numeric(df["income"], errors="coerce")
+    age = (today - dob).dt.days / 365.25
+
+    return {
+        "income < 0": income < 0,
+        "income > 10M": income > 10_000_000,
+        "age > 150": age > 150,
+        "age < 18": age < 18,
+        "DOB in future": dob > today,
+        "created_date in future": created > today,
+        "created before DOB": created < dob,
+    }
+
+
+def invalid_values_report(df: pd.DataFrame, today: pd.Timestamp | None = None) -> pd.DataFrame:
+    """Count invalid values per check, with the affected customer_ids."""
+    masks = invalid_value_masks(df, today)
+    return pd.DataFrame([
+        {
+            "check": name,
+            "count": int(mask.sum()),
+            "customer_ids": df.loc[mask, "customer_id"].tolist(),
+        }
+        for name, mask in masks.items()
+    ])
+
+VALID_STATUSES = {"active", "inactive", "suspended"}
+
+
+def categorical_report(df: pd.DataFrame, col: str = "account_status",
+                       allowed: set[str] = VALID_STATUSES) -> pd.DataFrame:
+    """Count each value in a categorical column; mark valid and fixable values."""
+    counts = df[col].value_counts(dropna=False).rename_axis("value").reset_index(name="count")
+    counts["is_valid"] = counts["value"].isin(allowed)
+    counts["fixable"] = ~counts["is_valid"] & counts["value"].str.strip().str.lower().isin(allowed)
+    counts["raw"] = counts["value"].map(repr)   # shows quotes, so spaces are visible
+    return counts
