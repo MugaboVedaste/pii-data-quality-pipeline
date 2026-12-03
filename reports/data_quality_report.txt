@@ -1,6 +1,6 @@
 DATA QUALITY REPORT
 ============================================================
-Generated: 2026-12-03 17:31:28
+Generated: 2026-12-03 18:08:52
 Source:    customers_raw.csv
 Rows: 220   Columns: 10
 

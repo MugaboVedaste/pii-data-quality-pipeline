@@ -1,0 +1,30 @@
+PIPELINE EXECUTION REPORT
+============================================================
+Status:   SUCCESS
+Started:  2026-12-03 18:08:51
+Finished: 2026-12-03 18:08:52
+Duration: 0.57s
+Input:    /app/data/raw/customers_raw.csv
+Log file: /app/logs/pipeline_20261203_180851.log
+
+Steps
+-----
+            step status  seconds
+            load     OK    0.019
+         profile     OK    0.071
+    validate_raw     OK    0.185
+           clean     OK    0.102
+validate_cleaned     OK    0.064
+      detect_pii     OK    0.027
+            mask     OK    0.006
+            save     OK    0.024
+   write_reports     OK    0.057
+
+Metrics
+-------
+rows_in: 220
+rows_out: 220
+validation_failures_before: 80
+validation_failures_after: 32
+rows_needing_review: 76
+fully_identifiable_rows: 211

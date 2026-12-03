@@ -1,6 +1,6 @@
 VALIDATION RESULTS
 ============================================================
-Generated: 2026-12-03 17:31:56
+Generated: 2026-12-03 18:08:52
 Rows: 220   Failures: 80   Rows with >=1 failure: 72
 
 1. Failures by rule

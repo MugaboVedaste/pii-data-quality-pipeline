@@ -116,3 +116,25 @@ def write_masked_sample(before, after, columns: list, path: Path, n: int = 5) ->
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
+
+def write_execution_report(run: dict, path: Path) -> Path:
+    """Summary of one pipeline run: status, timing per step, key metrics, errors."""
+    lines = [
+        "PIPELINE EXECUTION REPORT",
+        "=" * 60,
+        f"Status:   {run['status']}",
+        f"Started:  {run['started']:%Y-%m-%d %H:%M:%S}",
+        f"Finished: {run['finished']:%Y-%m-%d %H:%M:%S}",
+        f"Duration: {(run['finished'] - run['started']).total_seconds():.2f}s",
+        f"Input:    {run['input']}",
+        f"Log file: {run['log_file']}",
+        _header("Steps"),
+        pd.DataFrame(run["steps"]).to_string(index=False) if run["steps"] else "No steps ran.",
+        _header("Metrics"),
+        *[f"{k}: {v}" for k, v in run["metrics"].items()],
+    ]
+    if run["error"]:
+        lines += [_header("Error"), run["error"]]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
