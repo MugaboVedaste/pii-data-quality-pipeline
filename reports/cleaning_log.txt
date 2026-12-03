@@ -1,0 +1,55 @@
+CLEANING LOG
+============================================================
+Generated: 2026-12-03 17:47:24
+Strategy: normalize formats; set invalid values to NaN and flag them; keep all rows.
+
+1. Steps
+--------
+                      step         column  rows_changed
+          strip_whitespace     first_name             4
+          strip_whitespace      last_name             4
+          strip_whitespace account_status             4
+       standardize_missing     first_name             4
+       standardize_missing          email             4
+       standardize_missing          phone             4
+       standardize_missing        address             5
+       standardize_missing         income             4
+          title_case_names     first_name             8
+          title_case_names      last_name             6
+           normalize_phone          phone             8
+        flag:phone_invalid          phone             4
+flag:date_of_birth_invalid  date_of_birth             4
+ flag:created_date_invalid   created_date             4
+     flag:dob_out_of_range  date_of_birth             8
+           normalize_dates  date_of_birth            16
+           normalize_dates   created_date             4
+               clean_email          email             4
+        flag:email_invalid          email             4
+              clean_status account_status             8
+       flag:status_invalid account_status             4
+              clean_income         income             8
+  flag:income_out_of_range         income             8
+   flag:first_name_invalid     first_name             4
+    flag:last_name_invalid      last_name             4
+      flag:address_invalid        address             3
+         flag:duplicate_id    customer_id             8
+   flag:first_name_missing     first_name             4
+        flag:email_missing          email             4
+        flag:phone_missing          phone             4
+      flag:address_missing        address             5
+       flag:income_missing         income             4
+
+2. Rows needing review
+----------------------
+76 / 220
+
+3. Validation before vs after
+-----------------------------
+Failures before cleaning: 80
+Failures after cleaning:  32
+column          check           
+account_status  not_nullable        4
+address         not_nullable        8
+customer_id     field_uniqueness    8
+first_name      not_nullable        8
+last_name       not_nullable        4

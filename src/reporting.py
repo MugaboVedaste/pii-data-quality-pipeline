@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
+import pandas as pd
 
 
 def _header(title: str) -> str:
@@ -75,6 +76,27 @@ def write_validation_report(failures, path: Path, rows: int, title: str = "VALID
         failures.groupby(["column", "check"]).size().to_string(),
         _header("2. Failures by row"),
         failures.sort_values(["index", "column"])[["index", "column", "check"]].to_string(index=False),
+    ]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def write_cleaning_log(log: list, before, after, cleaned, path: Path) -> Path:
+    """Write cleaning steps, flag counts and before/after validation summary."""
+    lines = [
+        "CLEANING LOG",
+        "=" * 60,
+        f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}",
+        "Strategy: normalize formats; set invalid values to NaN and flag them; keep all rows.",
+        _header("1. Steps"),
+        pd.DataFrame(log).to_string(index=False),
+        _header("2. Rows needing review"),
+        f"{int(cleaned['needs_review'].sum())} / {len(cleaned)}",
+        _header("3. Validation before vs after"),
+        f"Failures before cleaning: {len(before)}",
+        f"Failures after cleaning:  {len(after)}",
+        after.groupby(["column", "check"]).size().to_string() if len(after) else "All checks passed.",
     ]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
