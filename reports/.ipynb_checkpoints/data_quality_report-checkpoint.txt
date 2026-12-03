@@ -1,0 +1,80 @@
+DATA QUALITY REPORT
+============================================================
+Generated: 2026-12-03 10:14:56
+Source:    customers_raw.csv
+Rows: 220   Columns: 10
+
+1. Completeness
+---------------
+                missing_count  missing_pct
+address                     5         2.27
+first_name                  4         1.82
+income                      4         1.82
+email                       4         1.82
+phone                       4         1.82
+customer_id                 0         0.00
+date_of_birth               0         0.00
+last_name                   0         0.00
+account_status              0         0.00
+created_date                0         0.00
+
+2. Data types (failed conversions)
+----------------------------------
+       column expected  present  failed_conversion                    sample_bad_values
+  customer_id  integer      220                  0                                   []
+date_of_birth     date      220                  4             [2024-02-30, 1990-13-05]
+       income  numeric      216                  0                                   []
+ created_date     date      220                  4 [13/40/2026, 2026-02-30, not-a-date]
+
+3. Format patterns
+------------------
+       column           pattern  count  is_standard
+        phone      999-999-9999    208         True
+        phone    (999) 999-9999      2        False
+        phone      999-AAAA-AAA      2        False
+        phone   +9-999-999-9999      1        False
+        phone   999-999-9999999      1        False
+        phone      999.999.9999      1        False
+        phone             99999      1        False
+date_of_birth        9999-99-99    216         True
+date_of_birth        99-99-9999      1        False
+date_of_birth        99/99/9999      1        False
+date_of_birth    AAAAA 99, 9999      1        False
+date_of_birth AAAAAAAA 99, 9999      1        False
+ created_date        9999-99-99    217         True
+ created_date        99/99/9999      2        False
+ created_date        AAA-A-AAAA      1        False
+
+4. Uniqueness (customer_id)
+---------------------------
+is_unique: False
+duplicate_id_values: [31, 57, 61, 64]
+rows_affected: 8
+non_positive_ids: 0
+fully_duplicated_rows: 0
+
+5. Invalid values
+-----------------
+                 check  count         customer_ids
+            income < 0      4 [143, 146, 199, 200]
+          income > 10M      4 [140, 166, 194, 218]
+             age > 150      4 [142, 151, 153, 154]
+              age < 18      4 [176, 189, 204, 206]
+         DOB in future      4 [176, 189, 204, 206]
+created_date in future      0                   []
+    created before DOB      4 [176, 189, 204, 206]
+
+6. Categorical validity (account_status)
+----------------------------------------
+          raw  count  is_valid  fixable
+     'active'     78      True    False
+  'suspended'     66      True    False
+   'inactive'     64      True    False
+  'SUSPENDED'      3     False     True
+    'unknown'      2     False    False
+ ' inactive '      2     False     True
+     'closed'      1     False    False
+' suspended '      1     False     True
+     'ACTIVE'      1     False     True
+ 'ACTIVE-ish'      1     False    False
+   ' active '      1     False     True

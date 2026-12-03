@@ -101,3 +101,18 @@ def write_cleaning_log(log: list, before, after, cleaned, path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
+
+def write_masked_sample(before, after, columns: list, path: Path, n: int = 5) -> Path:
+    """Before/after comparison for n complete rows."""
+    rows = before.dropna(subset=columns).head(n).index
+    lines = [
+        "MASKED SAMPLE (before / after)",
+        "=" * 60,
+        _header("Before"),
+        before.loc[rows, ["customer_id", *columns]].to_string(index=False),
+        _header("After"),
+        after.loc[rows, ["customer_id", *columns]].to_string(index=False),
+    ]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
