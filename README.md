@@ -15,7 +15,7 @@ A Python pipeline that profiles messy customer data, detects PII, validates it a
 |---|---|
 | Rows in / out | 220 / 220 (no rows dropped) |
 | Validation failures before cleaning | 80 |
-| Validation failures after cleaning | 32 (all flagged, none are format errors) |
+| Validation failures after cleaning | 32 (all flagged, none are format errors; 8 are the source's duplicate IDs, resolved by `new_customer_id`) |
 | Rows flagged for review | 76 |
 | Fully identifiable rows (name + DOB + address) | 211 (95.9%) |
 
@@ -39,7 +39,7 @@ pii-data-quality-pipeline/
 │   ├── masking.py                 # Part 5: PII masking
 │   ├── reporting.py               # writes all .txt reports
 │   └── pipeline.py                # Part 6: orchestration, logging, error handling
-├── tests/                         # pytest tests (34)
+├── tests/                         # pytest tests (35)
 ├── logs/                          # one log file per pipeline run
 ├── main.py                        # entry point
 ├── Dockerfile
@@ -97,14 +97,15 @@ docker compose down
 | `reports/masked_sample.txt` | Before/after masking comparison |
 | `reports/pipeline_execution_report.txt` | Status, step timings and metrics of the last run |
 | `reports/reflection.md` | Reflection and governance |
-| `data/processed/customers_cleaned.csv` | Cleaned data with `dq_flags` and `needs_review` |
+| `data/processed/customers_cleaned.csv` | Cleaned data with `new_customer_id`, `dq_flags` and `needs_review` |
 | `data/processed/customers_masked.csv` | Cleaned data with PII masked |
 
 ---
 
 ## Design Decisions
 
-- **Flag, don't delete.** Invalid values are set to NaN and recorded in a `dq_flags` column; no customer rows are dropped. Duplicate IDs belong to different customers, so both rows are kept and flagged.
+- **Flag, don't delete.** Invalid values are set to NaN and recorded in a `dq_flags` column; no customer rows are dropped.
+- **Duplicate IDs → surrogate key.** 4 IDs are shared by different customers. `customer_id` is kept exactly as in the source (so it still links to other systems), and a unique `new_customer_id` is added: the second occurrence of each duplicate gets a new ID (221–224). Both rows are flagged `duplicate_id`, and the re-keyed row is also flagged `new_id_assigned`.
 - **Raw data is loaded as strings** so pandas doesn't hide problems (e.g. silently converting `"N/A"` to NaN).
 - **Pandera** is used for validation. Dates are checked with a real parser, because values like `2024-02-30` match the `YYYY-MM-DD` pattern but are not real dates.
 - **Name rule allows `'`, `-` and spaces between letters** so real names like `O'Brien` pass. This is a deliberate change from the brief's "alphabetic only" rule.

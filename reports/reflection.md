@@ -5,14 +5,16 @@
 | # | Issue | How I fixed it | Impact if left unfixed |
 |---|---|---|---|
 | 1 | **Broken and inconsistent dates.** 8 calendar-impossible dates (`2024-02-30`, `1990-13-05`, `13/40/2026`, `not-a-date`), 4 DOBs in other formats (`March 25, 1972`, `12/18/1995`, `21-04-1964`), 4 ages over 150 and 4 birth dates in the future. | Parsed a fixed list of known formats into `YYYY-MM-DD`. Unparseable or impossible dates set to NaN and flagged (`date_of_birth_invalid`, `dob_out_of_range`). | Wrong ages break KYC checks, age-based products and any customer-tenure analysis. |
-| 2 | **Duplicate `customer_id`.** 4 IDs (31, 57, 61, 64) each used by two *different* customers. | Both rows kept and flagged `duplicate_id`. I did not use `drop_duplicates()`. | Dropping would delete real customers; merging would mix two people's financial data, which is both a quality and a privacy failure. |
+| 2 | **Duplicate `customer_id`.** 4 IDs (31, 57, 61, 64) each used by two *different* customers. | Kept `customer_id` unchanged and added a unique **surrogate key**, `new_customer_id`: the second occurrence of each duplicate gets a new ID (221–224). Both rows flagged `duplicate_id`. I did not use `drop_duplicates()` or overwrite the source ID. | Dropping would delete real customers; merging would mix two people's financial data, which is both a quality and a privacy failure. |
 | 3 | **Phone numbers.** 4 valid numbers in other formats (`(XXX) XXX-XXXX`, `+1-…`, dots) and 4 invalid (`555-CALL-NOW`, `12345`, `000-000-0000000`). | Kept digits only; 10 digits (or 11 starting with `1`) formatted as `XXX-XXX-XXXX`, everything else set to NaN and flagged. | Failed customer contact and failed joins with other systems that store phones in one format. |
 | 4 | **Income out of range.** 4 negative values and 4 above $10M. | Set to NaN and flagged `income_out_of_range`. | A few extreme values distort averages and credit or risk models. |
 | 5 | **Inconsistent `account_status`.** 8 fixable values (`SUSPENDED`, `' inactive '`) and 4 invalid (`closed`, `unknown`, `ACTIVE-ish`). | Stripped and lowercased; values outside `active / inactive / suspended` set to NaN and flagged. | Group-by counts split into duplicate categories, and suspended customers could be treated as active. |
 
 Other issues fixed: whitespace and wrong casing in names (Title Case), 3 placeholder addresses (`1 A St`), corrupted names (`O'Br13n`, `123456`), 4 malformed emails, and missing values (1.8–2.3% in 5 columns).
 
-**Result:** validation failures dropped from **80 to 32**, with **no rows deleted**. The 32 remaining failures are all values that cleaning cannot recover (e.g. a missing name), and every one is recorded in `dq_flags`. 76 of 220 rows are marked `needs_review`.
+**Result:** validation failures dropped from **80 to 32**, with **no rows deleted**. The 32 remaining failures are values that cleaning cannot recover (e.g. a missing name) plus the 8 source rows with colliding `customer_id`. I kept those visible on purpose because the source system still has the problem, while `new_customer_id` passes its uniqueness check. Every remaining issue is recorded in `dq_flags`, and 76 of 220 rows are marked `needs_review`.
+
+**Why a surrogate key instead of fixing `customer_id`?** A data engineer never changes the source's business key: other systems (accounts, transactions) use it to join. Overwriting it would break those links and hide the problem. Keeping the original and adding our own unique key gives both traceability and a safe join key.
 
 ## 2. Risk Assessment
 
@@ -38,7 +40,7 @@ I also scanned **every** column with regex, not just `email` and `phone`, to che
 Masking is not anonymisation. Initial + birth year + email domain + last 4 phone digits can still narrow down a person, especially in a small dataset like this one. Improvements I would make:
 
 - **Address:** keep the city or state instead of masking it fully, so regional analysis is still possible.
-- **`customer_id`:** replace it with a hashed ID. It is still a key that links back to the raw data.
+- **`customer_id` / `new_customer_id`:** replace them with hashed IDs in the shared file. They are still keys that link back to the raw data.
 - **Income:** it is not masked, but it is sensitive. Income bands (e.g. 50–100k) would keep it useful for analysis without exposing exact salaries.
 
 ## 4. Validation Strategy
@@ -61,13 +63,13 @@ Limitations: the schema cannot detect values that are well-formed but wrong (a r
 - **Failure handling:** `load_raw` fails fast on a missing file, missing columns or an empty file. Each step is logged with its timing, and `pipeline_execution_report.txt` is written in a `finally` block, so it exists even when a step crashes. Each run writes its own timestamped log file, in UTC.
 - **Real failure I hit:** the `save` step failed with `PermissionError` because the output CSV was open on Windows. The pipeline logged it, reported `FAILED` and exited with `1`. That is the behaviour you want in production.
 
-Next improvements: alert by email or Slack on failure; fail the run if more than a set percentage of rows are flagged (a sign the source system broke); write outputs to timestamped folders instead of overwriting.
+Next improvements: generate `new_customer_id` from a separate range or format (e.g. `C-000001` or a UUID), because new IDs like 221 could collide with IDs the source system issues later; report ID collisions to the data owner so the source gets fixed; alert by email or Slack on failure; fail the run if more than a set percentage of rows are flagged (a sign the source system broke); write outputs to timestamped folders instead of overwriting.
 
 ## 6. Lessons Learned
 
 - **Complete ≠ valid.** `date_of_birth` was 100% complete but contained impossible dates.
 - **Profile before cleaning.** Every cleaning rule came from something profiling found. Without it I would have guessed.
-- **Flag, don't delete.** The duplicate IDs looked like duplicates but were different people.
+- **Flag, don't delete, and don't overwrite source keys.** The duplicate IDs looked like duplicates but were different people. The right fix was a surrogate key next to the original ID, not deleting rows or changing `customer_id`.
 - **PII leaks in unexpected places:** notebook outputs, report examples and git history. I cleared notebook outputs before each commit and kept raw values out of the reports.
 - **One code path.** The notebook and `main.py` call the same functions in `src/`, so what I explored is exactly what runs in production.
 - **Testable code needs fixed inputs.** Passing `today` as a parameter keeps age-based tests from breaking next year.
