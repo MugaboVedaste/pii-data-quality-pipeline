@@ -1,0 +1,113 @@
+# PII Detection & Data Quality Validation Pipeline
+
+A Python pipeline that profiles messy customer data, detects PII, validates it against schema rules, cleans it, and masks sensitive fields before sharing.
+
+**Flow:** Load → Profile → Validate → Clean → Re-validate → Detect PII → Mask → Save → Report
+
+> **Note:** The dataset is fictional course data, so it is committed for grading.
+> With real customer data, `data/` and `reports/masked_sample.txt` would be excluded from git.
+
+---
+
+## Results
+
+| Metric | Value |
+|---|---|
+| Rows in / out | 220 / 220 (no rows dropped) |
+| Validation failures before cleaning | 80 |
+| Validation failures after cleaning | 32 (all flagged, none are format errors) |
+| Rows flagged for review | 76 |
+| Fully identifiable rows (name + DOB + address) | 211 (95.9%) |
+
+---
+
+## Project Structure
+
+```
+pii-data-quality-pipeline/
+├── data/
+│   ├── raw/customers_raw.csv
+│   └── processed/                 # customers_cleaned.csv, customers_masked.csv
+├── notebooks/
+│   └── pipeline_walkthrough.ipynb # step-by-step walkthrough using src/
+├── reports/                       # all generated reports + reflection.md
+├── src/
+│   ├── profiling.py               # Part 1: completeness, types, formats, uniqueness, invalid values
+│   ├── pii_detection.py           # Part 2: regex scan, PII inventory, breach impact
+│   ├── validation.py              # Part 3: Pandera schema
+│   ├── cleaning.py                # Part 4: normalize, flag, clean_data()
+│   ├── masking.py                 # Part 5: PII masking
+│   ├── reporting.py               # writes all .txt reports
+│   └── pipeline.py                # Part 6: orchestration, logging, error handling
+├── tests/                         # pytest tests (34)
+├── logs/                          # one log file per pipeline run
+├── main.py                        # entry point
+├── Dockerfile
+├── docker-compose.yml
+├── requirements.txt
+└── pytest.ini
+```
+
+---
+
+## Setup
+
+Requires **Docker**. The notebook and the pipeline both run in the same container.
+
+```bash
+docker compose build
+docker compose up -d app
+```
+
+Jupyter Lab runs at `http://127.0.0.1:8888`. Get the token with:
+
+```bash
+docker compose exec app jupyter server list
+```
+
+## Usage
+
+**Run the pipeline**
+```bash
+docker compose exec app python main.py
+docker compose exec app python main.py --input path/to/file.csv
+```
+Exit code is `0` on success and `1` on failure, so schedulers can detect failed runs.
+
+**Run the tests**
+```bash
+docker compose exec app pytest -v
+```
+
+**Stop**
+```bash
+docker compose down
+```
+
+---
+
+## Outputs
+
+| File | Description |
+|---|---|
+| `reports/data_quality_report.txt` | Profiling results on raw data |
+| `reports/pii_detection_report.txt` | PII inventory, regex scan, breach impact |
+| `reports/validation_results.txt` | Every validation failure by row and column |
+| `reports/cleaning_log.txt` | Cleaning steps, flags, validation before vs after |
+| `reports/masked_sample.txt` | Before/after masking comparison |
+| `reports/pipeline_execution_report.txt` | Status, step timings and metrics of the last run |
+| `reports/reflection.md` | Reflection and governance |
+| `data/processed/customers_cleaned.csv` | Cleaned data with `dq_flags` and `needs_review` |
+| `data/processed/customers_masked.csv` | Cleaned data with PII masked |
+
+---
+
+## Design Decisions
+
+- **Flag, don't delete.** Invalid values are set to NaN and recorded in a `dq_flags` column; no customer rows are dropped. Duplicate IDs belong to different customers, so both rows are kept and flagged.
+- **Raw data is loaded as strings** so pandas doesn't hide problems (e.g. silently converting `"N/A"` to NaN).
+- **Pandera** is used for validation. Dates are checked with a real parser, because values like `2024-02-30` match the `YYYY-MM-DD` pattern but are not real dates.
+- **Name rule allows `'`, `-` and spaces between letters** so real names like `O'Brien` pass. This is a deliberate change from the brief's "alphabetic only" rule.
+- **Ambiguous date formats:** `/` is read as `MM/DD/YYYY`, and `-` with the year last as `DD-MM-YYYY`.
+- **Reports contain no raw PII values**, only counts, patterns and row numbers (except `masked_sample.txt`, which needs a before/after comparison).
+- **Logs use UTC** (container time), which is standard for production systems.
