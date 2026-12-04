@@ -1,6 +1,6 @@
 CLEANING LOG
 ============================================================
-Generated: 2026-12-04 09:49:42
+Generated: 2026-12-04 10:36:13
 Strategy: normalize formats; set invalid values to NaN and flag them; keep all rows.
 
 1. Steps

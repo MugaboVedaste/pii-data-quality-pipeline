@@ -8,3 +8,18 @@ services:
     volumes:
       - .:/app
     command: jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root
+  
+  airflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    image: pii-airflow
+    container_name: pii-airflow
+    command: standalone
+    ports:
+      - "8080:8080"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - .:/opt/airflow/project

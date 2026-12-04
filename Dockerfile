@@ -10,5 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ ./src/
 COPY main.py .
+RUN useradd --uid 50000 --gid 0 --create-home appuser
+USER appuser
 
 CMD ["python", "main.py"]

@@ -1,6 +1,6 @@
 PII DETECTION REPORT
 ============================================================
-Generated: 2026-12-04 09:49:42
+Generated: 2026-12-04 10:36:13
 Rows scanned: 220
 
 1. PII inventory

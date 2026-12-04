@@ -1,24 +1,24 @@
 PIPELINE EXECUTION REPORT
 ============================================================
 Status:   SUCCESS
-Started:  2026-12-04 09:49:42
-Finished: 2026-12-04 09:49:42
+Started:  2026-12-04 10:36:13
+Finished: 2026-12-04 10:36:13
 Duration: 0.47s
-Input:    /app/data/raw/customers_raw.csv
-Log file: /app/logs/pipeline_20261204_094942.log
+Input:    /opt/airflow/project/data/raw/customers_raw.csv
+Log file: /opt/airflow/project/logs/pipeline_20261204_103613.log
 
 Steps
 -----
             step status  seconds
-            load     OK    0.009
-         profile     OK    0.051
-    validate_raw     OK    0.109
-           clean     OK    0.089
-validate_cleaned     OK    0.070
+            load     OK    0.011
+         profile     OK    0.061
+    validate_raw     OK    0.129
+           clean     OK    0.099
+validate_cleaned     OK    0.063
       detect_pii     OK    0.027
-            mask     OK    0.006
-            save     OK    0.026
-   write_reports     OK    0.069
+            mask     OK    0.005
+            save     OK    0.025
+   write_reports     OK    0.041
 
 Metrics
 -------
