@@ -59,11 +59,13 @@ Limitations: the schema cannot detect values that are well-formed but wrong (a r
 ## 5. Production Operations
 
 - **Entry point:** `python main.py` runs the full pipeline in Docker and exits with `0` on success, `1` on failure, so a scheduler can detect failed runs.
-- **Scheduling:** a daily run with cron or Airflow, after the source systems finish exporting.
+- **Scheduling with Airflow:** a DAG (`pii_data_quality_pipeline`) runs the pipeline every day at 02:00 UTC with `catchup=False` (no backfilling missed days) and 2 retries, 5 minutes apart. Airflow runs `main.py` with a `BashOperator`, so the exit code I designed earlier is exactly what Airflow uses to mark a task failed and retry it. The pipeline's packages live in a separate venv inside the Airflow image, so Airflow's dependencies and mine can't conflict.
 - **Failure handling:** `load_raw` fails fast on a missing file, missing columns or an empty file. Each step is logged with its timing, and `pipeline_execution_report.txt` is written in a `finally` block, so it exists even when a step crashes. Each run writes its own timestamped log file, in UTC.
-- **Real failure I hit:** the `save` step failed with `PermissionError` because the output CSV was open on Windows. The pipeline logged it, reported `FAILED` and exited with `1`. That is the behaviour you want in production.
+- **Real failures I hit:**
+  - The `save` step failed with `PermissionError` because the output CSV was open on Windows. The pipeline logged it, reported `FAILED` and exited with `1`.
+  - The first Airflow run failed for the same error, but for a different reason: the `app` container ran as root and the `airflow` container as user 50000, so Airflow could not overwrite root's files. Airflow marked the task failed and scheduled a retry, which proved the failure handling works end to end. I fixed it by running both containers as the same non-root user (UID 50000), which is also better for security.
 
-Next improvements: generate `new_customer_id` from a separate range or format (e.g. `C-000001` or a UUID), because new IDs like 221 could collide with IDs the source system issues later; report ID collisions to the data owner so the source gets fixed; alert by email or Slack on failure; fail the run if more than a set percentage of rows are flagged (a sign the source system broke); write outputs to timestamped folders instead of overwriting.
+Next improvements: run Airflow as separate services (scheduler, API server, Postgres) instead of `standalone` mode, which is meant for local development; generate `new_customer_id` from a separate range or format (e.g. `C-000001` or a UUID), because new IDs like 221 could collide with IDs the source system issues later; report ID collisions to the data owner so the source gets fixed; alert by email or Slack on failure; fail the run if more than a set percentage of rows are flagged (a sign the source system broke); write outputs to timestamped folders instead of overwriting.
 
 ## 6. Lessons Learned
 
@@ -72,4 +74,5 @@ Next improvements: generate `new_customer_id` from a separate range or format (e
 - **Flag, don't delete, and don't overwrite source keys.** The duplicate IDs looked like duplicates but were different people. The right fix was a surrogate key next to the original ID, not deleting rows or changing `customer_id`.
 - **PII leaks in unexpected places:** notebook outputs, report examples and git history. I cleared notebook outputs before each commit and kept raw values out of the reports.
 - **One code path.** The notebook and `main.py` call the same functions in `src/`, so what I explored is exactly what runs in production.
+- **Shared folders need shared users.** Two containers writing to the same files must run as the same user, and that user should not be root.
 - **Testable code needs fixed inputs.** Passing `today` as a parameter keeps age-based tests from breaking next year.

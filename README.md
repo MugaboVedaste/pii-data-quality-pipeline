@@ -28,6 +28,8 @@ pii-data-quality-pipeline/
 ├── data/
 │   ├── raw/customers_raw.csv
 │   └── processed/                 # customers_cleaned.csv, customers_masked.csv
+├── dags/
+│   └── pii_pipeline_dag.py        # Airflow DAG: daily run at 02:00 UTC
 ├── notebooks/
 │   └── pipeline_walkthrough.ipynb # step-by-step walkthrough using src/
 ├── reports/                       # all generated reports + reflection.md
@@ -42,8 +44,9 @@ pii-data-quality-pipeline/
 ├── tests/                         # pytest tests (35)
 ├── logs/                          # one log file per pipeline run
 ├── main.py                        # entry point
-├── Dockerfile
-├── docker-compose.yml
+├── Dockerfile                     # app image: notebook + pipeline
+├── Dockerfile.airflow             # Airflow image with a separate pipeline venv
+├── docker-compose.yml             # services: app, airflow
 ├── requirements.txt
 └── pytest.ini
 ```
@@ -79,6 +82,20 @@ Exit code is `0` on success and `1` on failure, so schedulers can detect failed 
 docker compose exec app pytest -v
 ```
 
+**Schedule with Airflow**
+
+The `airflow` service runs the pipeline every day at **02:00 UTC**, with 2 retries (5 minutes apart) if a run fails.
+
+```bash
+docker compose build airflow
+docker compose up -d airflow
+docker compose exec airflow cat /opt/airflow/simple_auth_manager_passwords.json.generated
+```
+
+Open `http://localhost:8080` and log in as `admin` with the password above. Unpause `pii_data_quality_pipeline`, and click **Trigger** to run it immediately.
+
+The DAG runs `python main.py`, so a non-zero exit code marks the task as failed in Airflow and triggers a retry.
+
 **Stop**
 ```bash
 docker compose down
@@ -112,3 +129,5 @@ docker compose down
 - **Ambiguous date formats:** `/` is read as `MM/DD/YYYY`, and `-` with the year last as `DD-MM-YYYY`.
 - **Reports contain no raw PII values**, only counts, patterns and row numbers (except `masked_sample.txt`, which needs a before/after comparison).
 - **Logs use UTC** (container time), which is standard for production systems.
+- **Airflow and the pipeline have separate dependencies.** The Airflow image installs pandas and Pandera into their own venv (`/opt/pipeline-venv`), so pipeline packages never conflict with Airflow's.
+- **Containers run as a non-root user (UID 50000).** Both `app` and `airflow` use the same user, so either one can overwrite the outputs the other created. Running as non-root is also a security best practice.
