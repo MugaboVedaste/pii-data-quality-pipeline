@@ -21,6 +21,7 @@ NAME_CHECKS = [pa.Check.str_length(2, 50), pa.Check.str_matches(NAME_REGEX)]
 
 CUSTOMER_SCHEMA = pa.DataFrameSchema({
     "customer_id": pa.Column(int, pa.Check.gt(0), unique=True, coerce=True),
+    "new_customer_id": pa.Column(int, pa.Check.gt(0), unique=True, coerce=True, required=False),
     "first_name": pa.Column(str, NAME_CHECKS),
     "last_name": pa.Column(str, NAME_CHECKS),
     "email": pa.Column(str, pa.Check.str_matches(EMAIL_REGEX), nullable=True),

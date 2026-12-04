@@ -189,5 +189,19 @@ def clean_data(raw: pd.DataFrame, today: pd.Timestamp | None = None) -> tuple[pd
     df = clean_names(df, log)
     df = clean_address(df, log)
     df = flag_duplicate_ids(df, log)
+    df = assign_new_ids(df, log)        # ← was: df = flag_duplicate_ids(df, log)
     df = flag_missing(df, raw, log)
     return finalize_flags(df), log
+
+def assign_new_ids(df: pd.DataFrame, log: list) -> pd.DataFrame:
+    """Add a unique `new_customer_id` (surrogate key). It equals customer_id, except later
+    duplicates get max_id + 1, +2, ... The original customer_id is left unchanged."""
+    out = df.copy()
+    ids = pd.to_numeric(out["customer_id"])
+    later = ids.duplicated(keep="first")
+    next_id = int(ids.max()) + 1
+    new_ids = ids.copy()
+    new_ids[later] = range(next_id, next_id + int(later.sum()))
+    out.insert(1, "new_customer_id", new_ids.astype(int))
+    out = add_flag(out, ids.duplicated(keep=False), "duplicate_id", log, "customer_id")
+    return add_flag(out, later, "new_id_assigned", log, "new_customer_id")

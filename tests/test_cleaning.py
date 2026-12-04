@@ -83,3 +83,10 @@ def test_duplicate_ids_are_flagged_not_dropped(cleaned):
 def test_clean_row_needs_no_review(cleaned):
     assert cleaned.loc[0, "dq_flags"] == ""
     assert not cleaned.loc[0, "needs_review"]
+
+def test_new_ids_are_unique_and_original_kept(cleaned):
+    assert cleaned["new_customer_id"].is_unique
+    assert cleaned["customer_id"].tolist() == ["1", "2", "2"]
+    assert cleaned["new_customer_id"].tolist() == [1, 2, 3]
+    assert "new_id_assigned" in cleaned.loc[2, "dq_flags"]
+    assert "new_id_assigned" not in cleaned.loc[1, "dq_flags"]

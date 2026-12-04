@@ -16,7 +16,7 @@ from src.profiling import profile_data
 from src.validation import CUSTOMER_SCHEMA, validate
 
 logger = logging.getLogger("pipeline")
-EXPECTED_COLUMNS = list(CUSTOMER_SCHEMA.columns)
+EXPECTED_COLUMNS = [name for name, col in CUSTOMER_SCHEMA.columns.items() if col.required]
 
 
 class PipelineError(Exception):
