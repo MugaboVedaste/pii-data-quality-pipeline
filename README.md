@@ -4,6 +4,8 @@ A Python pipeline that profiles messy customer data, detects PII, validates it a
 
 **Flow:** Load → Profile → Validate → Clean → Re-validate → Detect PII → Mask → Save → Report
 
+📄 **Reflection & governance:** [reports/reflection.md](reports/reflection.md)
+
 > **Note:** The dataset is fictional course data, so it is committed for grading.
 > With real customer data, `data/` and `reports/masked_sample.txt` would be excluded from git.
 
@@ -55,9 +57,11 @@ pii-data-quality-pipeline/
 
 ## Setup
 
-Requires **Docker**. The notebook and the pipeline both run in the same container.
+Requires **Git** and **Docker**. The notebook and the pipeline both run in the same container.
 
 ```bash
+git clone https://github.com/MugaboVedaste/pii-data-quality-pipeline.git
+cd pii-data-quality-pipeline
 docker compose build
 docker compose up -d app
 ```
@@ -113,7 +117,7 @@ docker compose down
 | `reports/cleaning_log.txt` | Cleaning steps, flags, validation before vs after |
 | `reports/masked_sample.txt` | Before/after masking comparison |
 | `reports/pipeline_execution_report.txt` | Status, step timings and metrics of the last run |
-| `reports/reflection.md` | Reflection and governance |
+| [`reports/reflection.md`](reports/reflection.md) | Reflection and governance |
 | `data/processed/customers_cleaned.csv` | Cleaned data with `new_customer_id`, `dq_flags` and `needs_review` |
 | `data/processed/customers_masked.csv` | Cleaned data with PII masked |
 
